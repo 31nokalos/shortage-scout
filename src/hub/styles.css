@@ -85,3 +85,5 @@ footer { color: var(--muted); font-size: .9rem; padding: 28px 24px; text-align: 
   .hero h1 { font-size: 1.6rem; }
   .topbar nav { display: none; }
 }
+.suggested { color: #0b4f4a; font-weight: 700; margin-top: 2px; }
+tr.suggested-row { background: #eef8f6; }

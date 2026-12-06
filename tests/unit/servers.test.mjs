@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handlePharmacyApi } from "../../src/server/pharmacy-server.js";
-import { cleanMessages, completionToSse, handleRouter, takeFromBudget } from "../../src/server/router.js";
+import { cleanMessages, completionToSse, handleRouter, takeFromBudget, visitorKey } from "../../src/server/router.js";
 
 const pharmacy = {prefix: "NO", inventory: {"IBU-SUSP-100-150": {qty: 7}, "IBU-SUSP-100-100": {qty: 0, restock_days: 2}}};
 const SITE = "https://pharmacy.example";
@@ -26,6 +26,8 @@ test("pharmacy API: reservation returns a pickup code and takes no name", async 
   assert.ok(!JSON.stringify(r).includes("ignored"));
   assert.equal((await post(JSON.stringify({product: "IBU-SUSP-100-100", quantity: 1}))).status, 409);
   assert.equal((await post(JSON.stringify({product: "IBU-SUSP-100", quantity: 1}), "https://evil.example")).status, 403);
+  const noOrigin = await handlePharmacyApi(new Request(`${SITE}/api/reservations`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({product: "IBU-SUSP-100", quantity: 1})}), pharmacy);
+  assert.equal(noOrigin.status, 403);
   assert.equal((await post("not json")).status, 400);
   assert.equal((await post("x".repeat(3000))).status, 413);
 });
@@ -53,7 +55,7 @@ function routerEnv(overrides = {}) {
       map.clear();
     },
   };
-  return {ALLOWED_ORIGINS: "https://hub.example,https://pharmacy.example", MODELS: "@cf/google/gemma-4-26b-a4b-it", BUDGET: {idFromName: () => "g", get: () => ({take: (v, l) => takeFromBudget(storage, v, l)})}, ...overrides};
+  return {ALLOWED_ORIGINS: "https://hub.example,https://pharmacy.example", MODELS: "@cf/google/gemma-4-26b-a4b-it", BUDGET: {idFromName: () => "g", get: () => ({take: (v, l, c) => takeFromBudget(storage, v, l, Date.now(), c)})}, ...overrides};
 }
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const chat = (body, headers = {}) => new Request("https://hub.example/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://hub.example", ...headers}, body: typeof body === "string" ? body : JSON.stringify(body)});
@@ -129,4 +131,15 @@ test("router: completions become the OpenAI stream the runtime reads", () => {
   const cleaned = cleanMessages([{role: "assistant", content: null, tool_calls: [{id: "x", function: {name: "a", arguments: "{}"}, extra_content: {}}]}, {role: "tool", tool_call_id: "x", name: "a", content: "ok"}]);
   assert.equal(cleaned[0].content, "");
   assert.ok(!("extra_content" in cleaned[0].tool_calls[0]));
+});
+
+test("router: IPv6 visitors are counted per /64, and big requests cost more", async () => {
+  assert.equal(visitorKey("2001:db8:aa:bb:1:2:3:4"), visitorKey("2001:db8:aa:bb:ffff::9"));
+  assert.notEqual(visitorKey("2001:db8:aa:bb::1"), visitorKey("2001:db8:aa:cc::1"));
+  assert.equal(visitorKey("203.0.113.9"), "203.0.113.9");
+  const env = routerEnv({PER_IP_PER_DAY: "10"});
+  const big = {model: MODEL, messages: [{role: "user", content: "x".repeat(30_000)}]};
+  assert.equal((await handleRouter(chat(big, {"CF-Connecting-IP": "2001:db8:1:2::1"}), env, okAi)).status, 200);
+  const again = await handleRouter(chat(big, {"CF-Connecting-IP": "2001:db8:1:2::99"}), env, okAi);
+  assert.equal(again.status, 429, "The second 9-unit request from the same /64 must exceed 10 units.");
 });

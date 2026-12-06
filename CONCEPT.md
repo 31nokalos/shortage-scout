@@ -56,8 +56,8 @@ is: phone or drive to pharmacy after pharmacy. Each pharmacy knows its own shelf
 - Reference runtime (cognizant agentify-website runtime, unchanged, Apache-2.0).
 - Hub network `shortage_scout` = 2 agents: `scout` (front, fan-out, board updates) +
   `medicine_matcher` (internal; formulary knowledge) + 3 peer-network tools.
-  Site actions: `find_medicine` (read), `list_pharmacies` (read), `update_stock_board` (write),
-  `record_reservation` (write).
+  Site actions: `find_medicine` (read), `list_pharmacies` (read), `suggest_pharmacy` (write);
+  the stock board is filled by the page from each pharmacy's own tool results (runtime trace).
 - Each pharmacy network = 1 front agent with bridge reads `check_stock`, `get_pharmacy_info`
   (callerOrigins `*`) and bridge write `reserve_for_pickup` (irreversible, own window,
   callerOrigins = hub only). Same actions locally on the pharmacy's own page.

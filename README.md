@@ -38,7 +38,9 @@ advice.
   (internal agent with the formulary rules) + three partner-network tools (the pharmacies'
   network URLs, listed in `allowed_peers`, `peer_policy: closed`, labelled for the consent card).
 - **Site actions.** The hub registers `find_medicine`, `list_pharmacies` (reads) and
-  `update_stock_board`, `record_reservation` (page writes the visitor can clear).
+  `suggest_pharmacy` (a page write the visitor can clear). The stock board itself is filled
+  by the page from each pharmacy's own `check_stock` result in the runtime's trace, bound to
+  that pharmacy's origin, so the model cannot misreport a shelf.
   Each pharmacy registers `check_stock`, `get_pharmacy_info` and `prefill_reservation`.
 - **Bridge sharing.** Each pharmacy shares `check_stock` and `get_pharmacy_info` with every
   site (`callerOrigins: ["*"]`: they say only what the pharmacy would say on the phone),
@@ -59,9 +61,11 @@ advice.
 
 Accepts `POST /v1/chat/completions` (OpenAI format) only from the four sites' origins, only
 for the model the networks name, up to 96 KB per request, with its own `max_tokens`
-(900) and thinking switched off. A Durable Object counts calls per hashed IP (40/min,
-150/day) and per day (380, inside Workers AI's free allocation; the free account itself
-stops at the allocation, so nothing can be billed). Limits answer `429 text/plain`, which
+(900) and thinking switched off. A Durable Object enforces 30 calls/min per visitor and
+daily budgets in units of ~1,000 input tokens (250 per visitor, 850 in total, inside Workers
+AI's free allocation; the free account itself stops at the allocation, so nothing can be
+billed). IPs are hashed with a secret salt, IPv6 is counted per /64. The Origin check stops
+other web pages, not scripts; the budgets bound what a script can take. Limits answer `429 text/plain`, which
 the chat shows as written, pointing the visitor to their own key. It never forwards an
 `Authorization` header.
 
@@ -113,8 +117,9 @@ node scripts/deploy.mjs           # build prod and deploy the four Workers
 ## Limits
 
 - Tab-scoped like every browser runtime: nothing runs after the tab closes.
-- `write` site actions (board updates, form prefill) run without a dialog, as in the
-  reference runtime; they only change what this visitor sees and can be cleared.
+- `write` site actions (the suggestion marker, the pharmacy form prefill) run without a
+  dialog, as in the reference runtime; they only change what this visitor sees.
+- The demo formulary is fixed and small; the matcher refuses rather than guesses.
 - Reservations are a demo: the pharmacy server issues a pickup code and keeps no record;
   the visitor's name stays in their browser.
 - Partner calls are limited by the runtime to 4 per message (we use 3).

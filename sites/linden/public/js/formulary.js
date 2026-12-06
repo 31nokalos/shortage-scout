@@ -14,6 +14,9 @@
 export const GROUPS = [
   {
     code: "IBU-SUSP-100",
+    ingredientWords: ["ibuprofen"],
+    formKind: "liquid",
+    strengths: [100],
     audience: "child",
     name: "Ibuprofen 100 mg/5 ml oral suspension",
     ingredient: "ibuprofen",
@@ -29,6 +32,9 @@ export const GROUPS = [
   },
   {
     code: "IBU-SUSP-200",
+    ingredientWords: ["ibuprofen"],
+    formKind: "liquid",
+    strengths: [200],
     audience: "older",
     name: "Ibuprofen 200 mg/5 ml oral suspension",
     ingredient: "ibuprofen",
@@ -43,6 +49,9 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUSP-120",
+    ingredientWords: ["paracetamol", "acetaminophen"],
+    formKind: "liquid",
+    strengths: [120],
     audience: "child",
     name: "Paracetamol 120 mg/5 ml oral suspension",
     ingredient: "paracetamol (acetaminophen)",
@@ -57,6 +66,9 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUSP-250",
+    ingredientWords: ["paracetamol", "acetaminophen"],
+    formKind: "liquid",
+    strengths: [250],
     audience: "older",
     name: "Paracetamol 250 mg/5 ml oral suspension",
     ingredient: "paracetamol (acetaminophen)",
@@ -71,6 +83,9 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUPP-125",
+    ingredientWords: ["paracetamol", "acetaminophen"],
+    formKind: "suppository",
+    strengths: [125],
     audience: "child",
     name: "Paracetamol 125 mg suppositories",
     ingredient: "paracetamol (acetaminophen)",
@@ -85,6 +100,9 @@ export const GROUPS = [
   },
   {
     code: "AMOX-SUSP-250",
+    ingredientWords: ["amoxicillin", "amoxil"],
+    formKind: "liquid",
+    strengths: [250],
     name: "Amoxicillin 250 mg/5 ml powder for oral suspension",
     ingredient: "amoxicillin",
     strength: "250 mg/5 ml",
@@ -98,6 +116,9 @@ export const GROUPS = [
   },
   {
     code: "SALB-INH-100",
+    ingredientWords: ["salbutamol", "albuterol"],
+    formKind: "inhaler",
+    strengths: [100],
     name: "Salbutamol 100 micrograms per dose inhaler",
     ingredient: "salbutamol (albuterol)",
     strength: "100 micrograms per dose",
@@ -111,6 +132,9 @@ export const GROUPS = [
   },
   {
     code: "CET-TAB-10",
+    ingredientWords: ["cetirizine"],
+    formKind: "tablet",
+    strengths: [10],
     name: "Cetirizine 10 mg tablets",
     ingredient: "cetirizine",
     strength: "10 mg",
@@ -124,6 +148,9 @@ export const GROUPS = [
   },
   {
     code: "ORS-SACHET",
+    ingredientWords: ["rehydration", "electrolyte"],
+    formKind: "sachet",
+    strengths: [],
     name: "Oral rehydration salts, sachets",
     ingredient: "glucose and electrolytes",
     strength: "1 sachet per 200 ml water",
@@ -137,6 +164,10 @@ export const GROUPS = [
   },
   {
     code: "INS-GLAR-100",
+    ingredientWords: ["glargine"],
+    needs: ["glargine", "basal", "long"],
+    formKind: "pen",
+    strengths: [100],
     name: "Insulin glargine 100 units/ml pre-filled pen",
     ingredient: "insulin glargine",
     strength: "100 units/ml",
@@ -172,17 +203,6 @@ export function words(text) {
 }
 
 /**
- * The numbers a text names, such as 100 in "100mg/5ml".
- *
- * :param text: Any text.
- * :return: The set of numbers as strings, leaving out the 5 of "per 5 ml".
- */
-function numbersIn(text) {
-  const found = new Set(String(text || "").toLowerCase().replace(/\/\s*5\s*ml/g, "").match(/\d+/g) || []);
-  return found;
-}
-
-/**
  * Look up one group by its code.
  *
  * :param code: A group code, such as "IBU-SUSP-100".
@@ -213,21 +233,90 @@ export function groupCodes() {
 }
 
 /**
- * Score how well a visitor's words fit one group.
+ * Form words, by the kind of form they name. A form the formulary does not list (such
+ * as nebules) still counts, so it filters everything out instead of being ignored.
+ */
+const FORM_WORDS = {
+  liquid: ["syrup", "suspension", "liquid", "solution", "mixture"],
+  tablet: ["tablet", "tab", "capsule", "caplet", "pill"],
+  suppository: ["suppository", "suppositorie", "suppository"],
+  inhaler: ["inhaler", "puffer"],
+  nebule: ["nebule", "nebuliser", "nebulizer"],
+  sachet: ["sachet"],
+  pen: ["pen"],
+  patch: ["patch", "cream", "gel", "ointment", "spray", "drop", "injection", "vial"],
+};
+
+/**
+ * Active ingredients the visitor may name that the demo formulary does not list. Naming
+ * one is never matched to a listed product.
+ */
+const UNLISTED_INGREDIENTS = new Set(["lispro", "aspart", "detemir", "degludec", "isophane", "nph", "clavulanic", "clavulanate", "co-amoxiclav", "augmentin", "naproxen", "aspirin", "diclofenac", "codeine", "loratadine", "fexofenadine", "montelukast", "budesonide", "beclometasone", "terbutaline", "methylphenidate", "semaglutide", "metformin", "cefalexin", "azithromycin", "penicillin", "phenoxymethylpenicillin", "clarithromycin", "prednisolone", "dexamethasone", "ondansetron", "levothyroxine", "lisdexamfetamine", "salmeterol", "formoterol", "tiotropium"]);
+
+/**
+ * The strengths a text names: numbers with mg, mcg, micrograms or units, or bare numbers
+ * of 10 or more. Volumes (200 ml), ages (4-year-old) and counts (2 packs) are left out.
+ *
+ * :param text: Any text.
+ * :return: The list of numbers.
+ */
+export function strengthsIn(text) {
+  const lower = String(text || "").toLowerCase().replace(/\/\s*5\s*ml/g, "");
+  const found = [];
+  const re = /(\d+(?:\.\d+)?)\s*-?\s*([a-zµ]+)?/g;
+  let m;
+  while ((m = re.exec(lower))) {
+    const n = Number(m[1]);
+    const unit = m[2] || "";
+    if (/^(mg|mcg|microgram|micrograms|µg|ug|unit|units|iu)$/.test(unit)) {
+      found.push(n);
+    } else if (!unit && n >= 10) {
+      // A bare number such as "ibuprofen 200": a strength, unless a word for a volume,
+      // an age, a count or a code follows.
+      const after = lower.slice(m.index + m[0].length).trimStart();
+      if (!/^(ml|l\b|litre|liter|year|yr|month|week|kg|day|hour|x\b|pack|bottle|tablet|sachet|dose|puff|pen)/.test(after) && !/[a-z]-$/.test(lower.slice(0, m.index))) {
+        found.push(n);
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * The form kinds a text names.
+ *
+ * :param queryWords: The words.
+ * :return: The set of form kinds.
+ */
+function formsIn(queryWords) {
+  const kinds = new Set();
+  for (const [kind, list] of Object.entries(FORM_WORDS)) {
+    if (queryWords.some((w) => list.includes(w))) {
+      kinds.add(kind);
+    }
+  }
+  return kinds;
+}
+
+/**
+ * Score how well a visitor's words fit one group, from its aliases and names. The hard
+ * filters (ingredient, form, strength) run before this.
  *
  * :param group: The group.
  * :param queryWords: The words of the query.
- * :param queryNumbers: The numbers the query names.
  * :return: A score; 0 means no match.
  */
-function scoreGroup(group, queryWords, queryNumbers) {
+function scoreGroup(group, queryWords) {
   if (!queryWords.length) {
     return 0;
   }
-  const own = new Set(words(`${group.name} ${group.ingredient} ${group.form} ${group.code}`));
+  const own = new Set(words(`${group.name} ${group.ingredient} ${group.form}`).filter((w) => !/^\d+$/.test(w)));
   let best = 0;
   for (const alias of group.aliases) {
-    const aliasWords = words(alias);
+    const aliasWords = words(alias).filter((w) => !/^\d+$/.test(w));
+    if (!aliasWords.length) {
+      continue;
+    }
     const hits = aliasWords.filter((w) => queryWords.includes(w)).length;
     best = Math.max(best, hits / aliasWords.length + hits * 0.25);
   }
@@ -236,25 +325,17 @@ function scoreGroup(group, queryWords, queryNumbers) {
   if (score === 0) {
     return 0;
   }
-  // A strength the visitor names decides between groups of one ingredient.
-  const groupNumbers = numbersIn(group.strength);
-  for (const n of queryNumbers) {
-    if (groupNumbers.has(n)) {
-      score += 2;
-    } else if (Number(n) >= 50) {
-      score -= 1.5;
-    }
-  }
   // "children", "kids", "infant" or "baby" point to the children's strength of a syrup,
-  // and "older", "teen" or "6+" to the higher one.
-  const older = queryWords.some((w) => ["older", "teen", "teenager", "6+", "twelve", "adult"].includes(w));
+  // and "older", "teen" or "6+" to the higher one. An age alone decides nothing: the
+  // strength for an age is a dosing question for the pharmacist.
+  const older = queryWords.some((w) => ["older", "teen", "teenager", "6+", "adult"].includes(w));
   const young = queryWords.some((w) => ["children", "child", "kid", "infant", "baby", "toddler"].includes(w));
   if (group.audience === "older" && older) {
     score += 1;
   } else if (group.audience === "child" && young && !older) {
     score += 1;
   }
-  return Math.max(score, 0);
+  return score;
 }
 
 /**
@@ -295,27 +376,50 @@ export function matchMedicine(query) {
     return {query: String(query || ""), matches: [describeGroup(exact)], best: exact.code, ambiguous: false, advice: `Exact code: ${exact.code}. Only packs listed as interchangeable may be swapped.`};
   }
   const queryWords = words(query);
-  const queryNumbers = numbersIn(query);
-  const scored = GROUPS
-    .map((g) => ({group: g, score: scoreGroup(g, queryWords, queryNumbers)}))
-    .filter((s) => s.score >= 0.75)
+  const text = String(query || "");
+  const none = (advice) => ({query: text, matches: [], ambiguous: false, advice});
+  const unlisted = queryWords.find((w) => UNLISTED_INGREDIENTS.has(w));
+  if (unlisted) {
+    return none(`"${unlisted}" is not in the Larkfield formulary. Nothing else is a swap for it: ask a pharmacist.`);
+  }
+  // Hard filters: a named ingredient, form or strength must match exactly.
+  let pool = GROUPS;
+  const ingredients = GROUPS.flatMap((g) => g.ingredientWords).filter((w) => queryWords.includes(w));
+  if (ingredients.length) {
+    pool = pool.filter((g) => g.ingredientWords.some((w) => ingredients.includes(w)));
+  }
+  const forms = formsIn(queryWords);
+  if (forms.size) {
+    pool = pool.filter((g) => forms.has(g.formKind));
+  }
+  const strengths = strengthsIn(text);
+  if (strengths.length) {
+    pool = pool.filter((g) => strengths.every((n) => g.strengths.includes(n)));
+  }
+  if (!pool.length) {
+    const named = [ingredients[0], [...forms][0], strengths.length ? `${strengths.join("/")} strength` : ""].filter(Boolean).join(", ");
+    return none(`The Larkfield formulary has no product that fits exactly (${named}). A different strength or form is not a swap: ask a pharmacist, or check the name on the pack or prescription.`);
+  }
+  const scored = pool
+    .map((g) => ({group: g, score: scoreGroup(g, queryWords) + (ingredients.length ? 0.5 : 0)}))
+    .filter((s) => s.score >= 0.5)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
   if (!scored.length) {
-    return {
-      query: String(query || ""),
-      matches: [],
-      ambiguous: false,
-      advice: "No product in the Larkfield formulary matches these words. Ask for the medicine's name as printed on the pack or prescription.",
-    };
+    return none("No product in the Larkfield formulary matches these words. Ask for the medicine's name as printed on the pack or prescription.");
   }
   const top = scored[0];
+  // Some classes, such as insulin, have many products that are never swaps: the visitor
+  // must name which one.
+  if (top.group.needs && !top.group.needs.some((w) => queryWords.includes(w))) {
+    return {query: text, matches: [describeGroup(top.group)], best: top.group.code, ambiguous: true, advice: `Several products share this name, and only ${top.group.name} is listed here. Ask the visitor for the exact name on the pen or prescription.`};
+  }
   // Ambiguous when another group scores about as well: a strength, form or ingredient the
   // visitor did not name decides, so they must say which one is on their pack.
   const tied = scored.filter((s) => top.score - s.score < 0.5);
   const ambiguous = tied.length > 1;
   return {
-    query: String(query || ""),
+    query: text,
     matches: scored.map((s) => describeGroup(s.group)),
     best: top.group.code,
     ambiguous,

@@ -27,11 +27,35 @@ export class PharmacyApi {
       throw new Error(`The stock service answered ${response.status}.`);
     }
     const answer = await response.json();
-    if (answer.ok) {
-      answer.pharmacy = PROFILE.name;
-      answer.opening = openingStatus(PROFILE.hours).summary;
+    if (!answer.ok) {
+      return answer;
     }
-    return answer;
+    const restock = (days) => (days ? PharmacyApi.dateIn(days) : "unknown: the wholesaler has no date");
+    // The first fields are the ones the calling site's page reads from the runtime's
+    // trace (which keeps only the first 240 characters of a result), so keep them first.
+    return {
+      ok: true,
+      status: answer.status,
+      code: answer.code,
+      opening: openingStatus(PROFILE.hours).summary,
+      ...(answer.status === "out_of_stock" ? {restock_expected: restock(answer.restock_in_days)} : {}),
+      pharmacy: PROFILE.name,
+      name: answer.name,
+      prescription: answer.prescription,
+      packs: answer.packs.map(({restock_in_days: days, ...pack}) => (pack.status === "out_of_stock" ? {...pack, restock_expected: restock(days)} : pack)),
+    };
+  }
+
+  /**
+   * A date some days from today in the visitor's time zone, as "2026-12-09 (Wed)".
+   *
+   * :param days: How many days from today.
+   * :return: The text.
+   */
+  static dateIn(days) {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+    return `${isoDate(d)} (${d.toLocaleDateString("en-US", {weekday: "short"})})`;
   }
 
   /**

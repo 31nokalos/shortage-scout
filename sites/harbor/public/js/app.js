@@ -174,7 +174,14 @@ class PharmacyPage {
       return {ok: false, reason: error.textContent};
     }
     const request = {product: this.$("reserve-product").value, quantity: Number(this.$("reserve-quantity").value)};
-    const result = await PharmacyApi.hold(request);
+    let result;
+    try {
+      result = await PharmacyApi.hold(request);
+    } catch {
+      error.textContent = `We could not confirm the reservation. Please call us on ${PROFILE.phone} before you come.`;
+      error.hidden = false;
+      return {ok: false, outcome: "unknown", reason: error.textContent};
+    }
     if (!result.ok) {
       error.textContent = result.reason;
       error.hidden = false;

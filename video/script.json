@@ -2,41 +2,49 @@
  {
   "id": "problem",
   "text": "Medicine shortages are the new normal: fever syrups, antibiotics, inhalers. At night, parents phone pharmacy after pharmacy. Each pharmacy knows its own shelf, but no website can ask them all.",
-  "dur": 12.96
+  "dur": 12.96,
+  "url": ""
  },
  {
   "id": "ask",
   "text": "This is Shortage Scout, an open agentic website. I ask in my own words. A matcher agent pins the exact product: same ingredient, strength and form. It never swaps in the double strength syrup.",
-  "dur": 12.26
+  "dur": 12.26,
+  "url": "shortage-scout-agentic.zuhause-server.workers.dev"
  },
  {
   "id": "consent",
   "text": "Each pharmacy is its own website, with its own published agent network. Nothing is sent until I allow it, on a card that names the pharmacy and the exact question.",
-  "dur": 9.39
+  "dur": 9.39,
+  "url": "shortage-scout-agentic.zuhause-server.workers.dev"
  },
  {
   "id": "board",
   "text": "Their networks run right here in my browser, and each stock check runs the pharmacy's own code on its own site. They answer with a band, never a count. Night Owl has it, open until eleven.",
-  "dur": 10.88
+  "dur": 10.88,
+  "url": "shortage-scout-agentic.zuhause-server.workers.dev"
  },
  {
   "id": "hold",
   "text": "I ask Night Owl to hold one. After another card, Night Owl's own window opens.",
-  "dur": 5.24
+  "dur": 5.24,
+  "url": "shortage-scout-agentic.zuhause-server.workers.dev"
  },
  {
   "id": "window",
   "text": "I type my name there, not in the chat, and confirm. The chat and the board only get the pickup code.",
-  "dur": 6.05
+  "dur": 6.05,
+  "url": "nightowl-pharmacy-agentic.zuhause-server.workers.dev  (Night Owl's own window)"
  },
  {
   "id": "pharmacy",
   "text": "On Night Owl's site, the hold is waiting. Its manifest and network are public, so any agentic site, like a doctor's office, can call it.",
-  "dur": 8.71
+  "dur": 8.71,
+  "url": "nightowl-pharmacy-agentic.zuhause-server.workers.dev"
  },
  {
   "id": "close",
   "text": "No platform in the middle. Pharmacies keep their data. You keep control of the model, the contacts and your name. The demo pays for a small model, or bring your own key. And the Stock Desk kit turns any pharmacy's inventory into an agentic site with one command.",
-  "dur": 15.18
+  "dur": 15.18,
+  "url": "shortage-scout-agentic.zuhause-server.workers.dev"
  }
 ]

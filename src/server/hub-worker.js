@@ -14,10 +14,11 @@ export class Budget extends DurableObject {
    *
    * :param visitor: A hash of the visitor's IP address.
    * :param limits: {perIpPerMinute, perIpPerDay, globalPerDay}.
+   * :param cost: Units this call costs against the daily budgets.
    * :return: {ok: true} or {ok: false, reason}.
    */
-  async take(visitor, limits) {
-    return takeFromBudget(this.ctx.storage, visitor, limits);
+  async take(visitor, limits, cost = 1) {
+    return takeFromBudget(this.ctx.storage, visitor, limits, Date.now(), cost);
   }
 }
 

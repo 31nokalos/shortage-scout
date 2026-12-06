@@ -1,5 +1,11 @@
-// The Shortage Scout page: the stock board and the pharmacy directory. The page's own
-// buttons and the assistant call the same methods on App.page.
+// The Shortage Scout page: the stock board and the pharmacy directory.
+//
+// The stock board is filled by the page itself, not by the model: it listens to the
+// browser runtime's trace and reads (1) each pharmacy's own check_stock result, which ran
+// in that pharmacy's bridge on that pharmacy's origin, (2) the answer of each pharmacy's
+// network to the partner call, and (3) the pickup code returned by a pharmacy's own
+// reservation window. Rows are bound to the pharmacy by the origin the runtime records,
+// so one pharmacy can never fill in another's row. The scout agent only adds a suggestion.
 
 import { DIRECTORY, HUB } from "./directory.js";
 import { groupByCode, groupOfPack, matchMedicine } from "./formulary.js";
@@ -18,7 +24,9 @@ const STATUS = {
  */
 class ScoutPage {
   constructor() {
-    this.board = {product: null, checked_at: null, rows: {}};
+    this.board = {product: null, checked_at: null, rows: {}, suggestion: null};
+    // Holds survive a new search: they belong to the pharmacy, not to the product shown.
+    this.holds = {};
     this.version = 0;
   }
 
@@ -33,6 +41,7 @@ class ScoutPage {
       url.textContent = `${HUB}/shortage_scout`;
     }
     document.getElementById("board-clear")?.addEventListener("click", () => this.clearBoard());
+    this.watchRuntime();
     for (const button of document.querySelectorAll("[data-ask]")) {
       button.addEventListener("click", () => {
         const input = document.querySelector("#ns-input");
@@ -94,87 +103,167 @@ class ScoutPage {
       product: this.board.product,
       checked_at: this.board.checked_at,
       rows: Object.values(this.board.rows),
+      suggestion: this.board.suggestion,
+      holds: this.holds,
       version: this.version,
     };
   }
 
   /**
-   * Put the pharmacies' answers on the board. Answers for pharmacies not in the call keep
-   * no old status: the board shows one product at a time.
-   *
-   * :param args: {product_code, answers: [{pharmacy, status, opening, restock}]}.
-   * :return: The board, or {ok: false, reason}.
+   * Wait for the runtime to boot, then follow its trace.
    */
-  updateBoard(args) {
-    const group = groupByCode(args.product_code);
-    if (!group) {
-      return {ok: false, reason: `Unknown product code ${args.product_code}.`, field: "product_code"};
+  watchRuntime() {
+    const engine = window.__nsweb?.engine;
+    if (!engine?.trace) {
+      setTimeout(() => this.watchRuntime(), 250);
+      return;
     }
-    const seen = new Set();
-    for (const answer of args.answers) {
-      if (seen.has(answer.pharmacy)) {
-        return {ok: false, reason: `${answer.pharmacy} is listed twice. Give one answer per pharmacy.`, field: "answers"};
-      }
-      seen.add(answer.pharmacy);
-    }
-    const sameProduct = this.board.product?.code === group.code;
-    const rows = {};
-    for (const p of DIRECTORY) {
-      const answer = args.answers.find((a) => a.pharmacy === p.network);
-      const old = sameProduct ? this.board.rows[p.network] : null;
-      rows[p.network] = {
-        pharmacy: p.network,
-        name: p.name,
-        status: answer ? answer.status : old?.status || "no_answer",
-        opening: answer ? (answer.opening || "") : old?.opening || "",
-        restock: answer ? (answer.restock || "") : old?.restock || "",
-        reservation: old?.reservation || null,
-      };
-    }
-    this.board = {
-      product: {code: group.code, name: group.name, prescription: group.rx ? "prescription only" : "over the counter"},
-      checked_at: new Date().toTimeString().slice(0, 5),
-      rows,
-    };
-    this.version += 1;
-    this.renderBoard();
-    return {ok: true, board: this.getBoard()};
+    engine.trace.addEventListener("event", (event) => this.onTrace(event.detail));
   }
 
   /**
-   * Show a reservation that a pharmacy confirmed in its own window.
+   * The directory entry whose origin host is this one.
    *
-   * :param args: {pharmacy, product_code, pickup_code, held_until}.
+   * :param host: A host such as "nightowl-pharmacy-agentic.example.dev".
+   * :return: The entry, or undefined.
+   */
+  static pharmacyByHost(host) {
+    return DIRECTORY.find((p) => new URL(p.origin).host === host);
+  }
+
+  /**
+   * Read one finished runtime span and update the board.
+   *
+   * :param ev: A trace event.
+   */
+  onTrace(ev) {
+    if (ev?.kind !== "tool") {
+      return;
+    }
+    const codeIn = (text) => (String(text || "").toUpperCase().match(/[A-Z]{2,5}-[A-Z]{3,6}-\d{2,3}/) || [])[0];
+    if (ev.phase === "start" && ev.toolKind === "remote network") {
+      // What the scout asks each pharmacy, for rows whose shelf result is cut short.
+      this.asked = {...(this.asked || {}), [ev.tool]: codeIn(ev.args?.request)};
+      return;
+    }
+    if (ev.phase !== "end") {
+      return;
+    }
+    const preview = String(ev.resultPreview || "");
+    if (ev.toolKind === "website" && ev.tool === "website_check_stock") {
+      // A pharmacy's own code, run in its bridge on its origin.
+      const pharmacy = ScoutPage.pharmacyByHost(ev.origin);
+      const action = (preview.match(/"action":"([^"]+)"/) || [])[1] || "";
+      if (!pharmacy || !action.startsWith(`${pharmacy.origin}/`)) {
+        return;
+      }
+      const status = (preview.match(/"result":\{"ok":true,"status":"([a-z_]+)"/) || [])[1];
+      // The runtime keeps 240 characters of a result, so the code may be cut short.
+      const code = codeIn((preview.match(/"code":"([A-Z0-9-]+)/) || [])[1]) || this.asked?.[pharmacy.network] || codeIn(ev.args?.product);
+      if (status && STATUS[status] && code) {
+        this.setRow(pharmacy, code, {status, source: "shelf"});
+        const opening = (preview.match(/"opening":"([^"]+)"/) || [])[1];
+        const restock = (preview.match(/"restock_expected":"([^"]+)"/) || [])[1];
+        this.setRow(pharmacy, code, {...(opening ? {opening} : {}), ...(restock ? {restock} : {})});
+      }
+    } else if (ev.toolKind === "website" && ev.tool === "website_reserve_for_pickup") {
+      const pharmacy = ScoutPage.pharmacyByHost(ev.origin);
+      const action = (preview.match(/"action":"([^"]+)"/) || [])[1] || "";
+      const code = (preview.match(/"result":\{"ok":true,"pickup_code":"([A-Z]{2}-[A-Z0-9]{4})"/) || [])[1];
+      if (pharmacy && action.startsWith(`${pharmacy.origin}/`) && code && code.startsWith(`${pharmacy.prefix}-`)) {
+        const held = (preview.match(/"held_until":"([^"]+)"/) || [])[1] || "";
+        this.holds[pharmacy.network] = {pickup_code: code, held_until: held, product: this.board.product?.code || ""};
+        this.version += 1;
+        this.renderBoard();
+      }
+    } else if (ev.toolKind === "remote network") {
+      // The answer of a pharmacy's network to the partner call. The tool name is the
+      // runtime's name for the partner URL, so it identifies the pharmacy.
+      const pharmacy = DIRECTORY.find((p) => p.network === ev.tool);
+      if (!pharmacy) {
+        return;
+      }
+      const asked = codeIn(ev.args?.request) || this.board.product?.code;
+      if (/^The user declined/.test(preview)) {
+        this.setRow(pharmacy, asked, {status: "no_answer", note: "You declined"});
+        return;
+      }
+      if (/^(Skipped|Error from)/.test(preview) || /"text":"(Skipped|Error from)/.test(preview)) {
+        this.setRow(pharmacy, asked, {status: "no_answer", note: "Did not answer"});
+        return;
+      }
+      const line = preview.match(/STOCK ([A-Z0-9-]+): ([a-z ]+?) · ([^·"\\]+?) · restock ([^"\\]+)/);
+      if (line) {
+        // The shelf status comes from the pharmacy's own code; its agent's words only fill
+        // in opening and restock when the shelf result is not already there.
+        const row = this.board.rows[pharmacy.network];
+        const fill = {};
+        if (!row?.opening) {
+          fill.opening = line[3].trim();
+        }
+        const restock = line[4].trim().replace(/\\n.*$/, "");
+        if (!row?.restock && !/^-+>?$/.test(restock)) {
+          fill.restock = restock;
+        }
+        if (!row || row.source !== "shelf") {
+          fill.status = STATUS[line[2].replace(/ /g, "_")] ? line[2].replace(/ /g, "_") : "no_answer";
+          fill.source = "agent";
+        }
+        this.setRow(pharmacy, line[1], fill);
+      }
+    }
+  }
+
+  /**
+   * Set fields of one pharmacy's row for a product. A new product starts a new board
+   * (holds stay).
+   *
+   * :param pharmacy: The directory entry.
+   * :param code: The product group code (or pack id).
+   * :param fields: Fields to set.
+   */
+  setRow(pharmacy, code, fields) {
+    const group = groupByCode(code) || groupOfPack(String(code || "").toUpperCase());
+    if (!group) {
+      return;
+    }
+    if (this.board.product?.code !== group.code) {
+      this.board = {product: {code: group.code, name: group.name, prescription: group.rx ? "prescription only" : "over the counter"}, checked_at: null, rows: {}, suggestion: null};
+    }
+    this.board.checked_at = new Date().toTimeString().slice(0, 5);
+    const row = this.board.rows[pharmacy.network] || {pharmacy: pharmacy.network, name: pharmacy.name};
+    this.board.rows[pharmacy.network] = {...row, ...fields};
+    this.version += 1;
+    this.renderBoard();
+  }
+
+  /**
+   * The scout agent's suggestion: which pharmacy to go to, and why. It only adds a
+   * marker; the rows come from the pharmacies.
+   *
+   * :param args: {pharmacy, reason}.
    * :return: The board, or {ok: false, reason}.
    */
-  recordReservation(args) {
+  suggestPharmacy(args) {
     const pharmacy = DIRECTORY.find((p) => p.network === args.pharmacy);
     if (!pharmacy) {
       return {ok: false, reason: `Unknown pharmacy ${args.pharmacy}.`, field: "pharmacy"};
     }
-    const group = groupByCode(args.product_code) || groupOfPack(String(args.product_code).toUpperCase());
-    if (!group) {
-      return {ok: false, reason: `Unknown product code ${args.product_code}.`, field: "product_code"};
+    const row = this.board.rows[pharmacy.network];
+    if (!row || !["in_stock", "few_left"].includes(row.status)) {
+      return {ok: false, reason: `${pharmacy.name} has not reported this product on its shelf, so it cannot be suggested.`, field: "pharmacy"};
     }
-    if (!/^[A-Z]{2}-[A-Z0-9]{4}$/.test(args.pickup_code)) {
-      return {ok: false, reason: "A pickup code looks like NO-7KQ2: copy it exactly from the pharmacy's answer.", field: "pickup_code"};
-    }
-    if (this.board.product?.code !== group.code) {
-      this.board = {product: {code: group.code, name: group.name, prescription: group.rx ? "prescription only" : "over the counter"}, checked_at: new Date().toTimeString().slice(0, 5), rows: {}};
-    }
-    const row = this.board.rows[pharmacy.network] || {pharmacy: pharmacy.network, name: pharmacy.name, status: "no_answer", opening: "", restock: ""};
-    row.reservation = {pickup_code: args.pickup_code, held_until: args.held_until || ""};
-    this.board.rows[pharmacy.network] = row;
+    this.board.suggestion = {pharmacy: pharmacy.network, reason: String(args.reason || "").slice(0, 120)};
     this.version += 1;
     this.renderBoard();
     return {ok: true, board: this.getBoard()};
   }
 
   /**
-   * Empty the board (the page's own button).
+   * Empty the board (the page's own button). Holds stay: they are real pickup codes.
    */
   clearBoard() {
-    this.board = {product: null, checked_at: null, rows: {}};
+    this.board = {product: null, checked_at: null, rows: {}, suggestion: null};
     this.version += 1;
     this.renderBoard();
   }
@@ -190,7 +279,7 @@ class ScoutPage {
     }
     const product = this.board.product;
     title.textContent = product ? `${product.name} · ${product.code} · ${product.prescription}` : "No search yet";
-    document.getElementById("board-time").textContent = product ? `Answers from each pharmacy's own agent, ${this.board.checked_at}` : "Ask the assistant. Each pharmacy's agent fills in its own row.";
+    document.getElementById("board-time").textContent = product ? `Filled in from each pharmacy's own stock check, ${this.board.checked_at}` : "Ask the assistant. Each pharmacy's own stock check fills in its row.";
     body.replaceChildren(...DIRECTORY.map((p) => {
       const row = this.board.rows[p.network];
       const tr = document.createElement("tr");
@@ -210,20 +299,34 @@ class ScoutPage {
       badge.className = `pill ${row ? s.cls : "idle"}`;
       badge.textContent = row ? s.text : "—";
       status.append(badge);
-      if (row?.restock && row.restock !== "-" && row.status !== "in_stock") {
+      if (row?.restock && !/^-+>?$/.test(row.restock) && row.status !== "in_stock") {
         const restock = document.createElement("div");
         restock.className = "muted small";
-        restock.textContent = `Restock ${ScoutPage.shortDate(row.restock)}`;
+        restock.textContent = /^unknown/i.test(row.restock) ? "No restock date yet" : `Restock ${ScoutPage.shortDate(row.restock)}`;
         status.append(restock);
+      }
+      if (row?.note) {
+        const note = document.createElement("div");
+        note.className = "muted small";
+        note.textContent = row.note;
+        status.append(note);
+      }
+      if (this.board.suggestion?.pharmacy === p.network) {
+        const tip = document.createElement("div");
+        tip.className = "suggested small";
+        tip.textContent = `★ Suggested${this.board.suggestion.reason ? `: ${this.board.suggestion.reason}` : ""}`;
+        name.append(tip);
+        tr.classList.add("suggested-row");
       }
       const opening = document.createElement("td");
       opening.textContent = row?.opening || "";
       const hold = document.createElement("td");
-      if (row?.reservation) {
+      const held = this.holds[p.network];
+      if (held) {
         const code = document.createElement("strong");
-        code.textContent = row.reservation.pickup_code;
-        hold.append(code, document.createTextNode(` ${row.reservation.held_until}`));
-        tr.className = "reserved";
+        code.textContent = held.pickup_code;
+        hold.append(code, document.createTextNode(` ${held.held_until}`));
+        tr.classList.add("reserved");
       }
       tr.append(name, status, opening, hold);
       return tr;

@@ -45,23 +45,22 @@ export function pickupCode(prefix) {
  *
  * :param request: The incoming Request.
  * :param pharmacy: {inventory, prefix}.
- * :param now: The current time, a Date (for tests).
  * :return: A promise of a Response, or null.
  */
-export async function handlePharmacyApi(request, pharmacy, now = new Date()) {
+export async function handlePharmacyApi(request, pharmacy) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/")) {
     return null;
   }
   if (url.pathname === "/api/stock" && request.method === "GET") {
     const product = (url.searchParams.get("product") || "").slice(0, 120);
-    const answer = stockAnswer(pharmacy.inventory, product, now);
+    const answer = stockAnswer(pharmacy.inventory, product);
     return json(answer, answer.ok ? 200 : 404);
   }
   if (url.pathname === "/api/reservations" && request.method === "POST") {
-    // Same-origin only: a browser sends Origin on a POST, and other sites have no CORS.
+    // Same-origin only: a browser always sends Origin on a POST, and other sites get no CORS.
     const origin = request.headers.get("Origin");
-    if (origin && origin !== url.origin) {
+    if (origin !== url.origin) {
       return json({ok: false, reason: "Reservations are made on this pharmacy's own site."}, 403);
     }
     const text = await request.text();

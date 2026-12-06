@@ -112,20 +112,12 @@ export function mockModel(model, input) {
     return completion(model, "", [call("medicine_matcher", {request: request.slice(0, 200)})]);
   }
   const byName = (name) => messages.slice(lastUserIndex + 1).filter((m) => m.role === "tool" && (m.name === name));
-  if (calledNames.includes("website_record_reservation")) {
-    return completion(model, "Done: the pickup code is on the stock board.");
-  }
   if (wantsHold) {
     const answer = text(results[results.length - 1]);
     const code = (answer.match(/[A-Z]{2}-[A-Z0-9]{4}\b/) || [])[0];
-    const product = (request.match(CODE) || history.match(CODE) || ["IBU-SUSP-100"])[0];
-    const pharmacy = calledNames.find((n) => /pharmacy$/.test(n));
-    if (code && !calledNames.includes("website_record_reservation")) {
-      return completion(model, "", [call("website_record_reservation", {pharmacy, product_code: product, pickup_code: code, held_until: "today"})]);
-    }
-    return completion(model, `The pharmacy did not hold it: ${answer.slice(0, 200)}`);
+    return completion(model, code ? `Held: your pickup code is ${code}.` : `The pharmacy did not hold it: ${answer.slice(0, 200)}`);
   }
-  if (calledNames.includes("website_update_stock_board")) {
+  if (calledNames.includes("website_suggest_pharmacy")) {
     return completion(model, "| Pharmacy | Shelf |\n|---|---|\n| see the stock board | |\nNight Owl Pharmacy has it and is open late.");
   }
   if (calledNames.includes("medicine_matcher") && !calledNames.some((n) => /pharmacy$/.test(n))) {
@@ -136,13 +128,10 @@ export function mockModel(model, input) {
     }
     return completion(model, "", partnerTools.map((name, i) => call(name, {request: `Stock check ${code}: in stock now? Open now?`}, i)));
   }
-  // Partner answers are in: put them on the board.
-  const code = (messages.slice(lastUserIndex + 1).map(text).join("\n").match(CODE) || ["IBU-SUSP-100"])[0];
-  const answers = partnerTools.filter((n) => calledNames.includes(n)).map((name) => {
-    const t = text(byName(name)[0]);
-    const line = (t.match(/STOCK [A-Z0-9-]+: ([a-z ]+) · ([^·]*)· restock ([^"\\]*)/) || []);
-    const status = (line[1] || "").trim().replace(/ /g, "_");
-    return {pharmacy: name, status: status && status !== "unknown" ? status : "no_answer", opening: (line[2] || "").trim().slice(0, 80), restock: (line[3] || "-").trim().slice(0, 40)};
-  });
-  return completion(model, "", [call("website_update_stock_board", {product_code: code, answers})]);
+  // Partner answers are in: suggest the first pharmacy whose answer says it has it.
+  const withIt = partnerTools.filter((n) => calledNames.includes(n)).find((name) => /STOCK [A-Z0-9-]+: (in stock|few left)/.test(text(byName(name)[0])));
+  if (withIt) {
+    return completion(model, "", [call("website_suggest_pharmacy", {pharmacy: withIt, reason: "has it on the shelf"})]);
+  }
+  return completion(model, "No pharmacy has it on the shelf right now.");
 }

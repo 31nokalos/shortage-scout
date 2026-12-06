@@ -88,6 +88,9 @@ export function heldUntil(hours, now = new Date()) {
   if (status.open_now) {
     return `today until ${status.closes_at}`;
   }
+  if (!status.next_opening) {
+    return "until further notice: please call the pharmacy";
+  }
   return `${status.next_opening.replace(/ at .*/, "")} until 12:00 (we open ${status.next_opening})`;
 }
 

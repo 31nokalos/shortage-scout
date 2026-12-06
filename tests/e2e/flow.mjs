@@ -176,7 +176,9 @@ try {
       assert.equal(rows["Linden Pharmacy"].shelf, "Out of stock");
       assert.equal(rows["Harbor Street Pharmacy"].shelf, "Few left");
     } else {
-      assert.notEqual(rows["Night Owl Pharmacy"].shelf, "—", JSON.stringify(rows));
+      for (const [name, row] of Object.entries(rows)) {
+        assert.notEqual(row.shelf, "—", `${name} has no row: ${JSON.stringify(rows)}`);
+      }
     }
     if (SHOTS) {
       await hub.screenshot({path: path.join(SHOTS, "02-board.png")});

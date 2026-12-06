@@ -69,6 +69,11 @@ for s in script:
     vf = (f"setpts=PTS/{speed:.4f},scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
           f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0xf5f7f8,fps=30,"
           f"tpad=stop_mode=clone:stop_duration={pad:.3f},trim=duration={T:.3f}")
+    if s.get('url'):
+        # The address of the page on screen, since screenshots have no address bar.
+        label = s['url'].replace(':', '\\:').replace("'", '')
+        vf += (f",drawtext=fontfile=/System/Library/Fonts/Helvetica.ttc:text='{label}':"
+               f"fontsize=24:fontcolor=white:box=1:boxcolor=0x0b4f4aE6:boxborderw=10:x=(w-tw)/2:y=16")
     run([FF, '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listing, '-vf', vf,
          '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', '30',
          os.path.join(WORK, 'scenes', f'{sid}.mp4')])

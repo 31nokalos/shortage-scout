@@ -30,20 +30,6 @@ export function band(qty) {
 const RANK = {in_stock: 3, few_left: 2, out_of_stock: 1, not_stocked: 0};
 
 /**
- * A date some days from a day, as "YYYY-MM-DD (Thu)".
- *
- * :param today: The day, a Date (UTC midnight is fine).
- * :param days: How many days later.
- * :return: The text.
- */
-function dayAfter(today, days) {
-  const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + days));
-  const iso = d.toISOString().slice(0, 10);
-  const weekday = d.toLocaleDateString("en-US", {weekday: "short", timeZone: "UTC"});
-  return `${iso} (${weekday})`;
-}
-
-/**
  * Resolve what a caller asks about: a group code, a pack id or words.
  *
  * :param query: The caller's text.
@@ -75,10 +61,9 @@ export function resolveGroup(query) {
  *
  * :param inventory: The pharmacy's inventory: pack id -> {qty, restock_days?, wholesaler?}.
  * :param query: A group code, a pack id or words.
- * :param today: The day, a Date.
  * :return: The banded answer, with no counts, or {ok: false, reason}.
  */
-export function stockAnswer(inventory, query, today = new Date()) {
+export function stockAnswer(inventory, query) {
   const resolved = resolveGroup(query);
   if (resolved.refusal) {
     return {ok: false, reason: resolved.refusal};
@@ -92,7 +77,8 @@ export function stockAnswer(inventory, query, today = new Date()) {
     const status = band(line.qty);
     const out = {pack_id: pack.id, label: pack.label, status};
     if (status === "out_of_stock") {
-      out.restock_expected = line.restock_days ? dayAfter(today, line.restock_days) : "unknown: the wholesaler has no date";
+      // Days, not a date: the visitor's browser turns them into a date in their own time zone.
+      out.restock_in_days = line.restock_days || null;
     }
     return out;
   });
@@ -106,8 +92,8 @@ export function stockAnswer(inventory, query, today = new Date()) {
     packs,
   };
   if (best === "out_of_stock") {
-    const dates = packs.map((p) => p.restock_expected).filter((d) => d && !d.startsWith("unknown")).sort();
-    answer.restock_expected = dates[0] || "unknown";
+    const days = packs.map((p) => p.restock_in_days).filter((d) => d).sort((a, b) => a - b);
+    answer.restock_in_days = days[0] || null;
   }
   return answer;
 }
@@ -146,8 +132,9 @@ export function checkHold(inventory, args) {
   if (line.qty < 1) {
     return {ok: false, reason: `${group.name} is out of stock here, so we cannot hold it.`};
   }
-  if (line.qty < quantity) {
-    return {ok: false, reason: `We cannot hold ${quantity} packs of ${group.name} right now. Try 1.`};
+  // With few left we hold one pack, so a refusal never reveals how many are on the shelf.
+  if (quantity > 1 && band(line.qty) !== "in_stock") {
+    return {ok: false, reason: `Only a few packs of ${group.name} are left, so we hold 1 pack per reservation.`};
   }
   return {ok: true, pack, group, quantity};
 }

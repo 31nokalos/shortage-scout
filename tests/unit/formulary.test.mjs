@@ -47,3 +47,22 @@ test("a different strength or form of the same ingredient is listed as not inter
   assert.ok(p.not_interchangeable.some((x) => x.startsWith("PCM-SUPP-125") && /form/.test(x)));
   assert.equal(groupOfPack("IBU-SUSP-100-150").code, "IBU-SUSP-100");
 });
+
+test("hard filters: a named ingredient, form or strength the formulary lacks is never matched to something else", () => {
+  for (const query of ["ibuprofen 200mg tablets", "amoxicillin 125mg/5ml", "amoxicillin 500 mg capsules", "paracetamol suppositories 250 mg", "insulin lispro", "salbutamol nebules"]) {
+    const r = matchMedicine(query);
+    assert.equal(r.matches.length, 0, `${query} -> ${r.best}`);
+  }
+});
+
+test("volumes and ages are not strengths", () => {
+  assert.equal(matchMedicine("children's ibuprofen 200 ml bottle").best, "IBU-SUSP-100");
+  assert.equal(matchMedicine("ibuprofen 200").best, "IBU-SUSP-200");
+  assert.equal(matchMedicine("ibuprofen syrup for my 10 year old").ambiguous, true);
+});
+
+test("vague words and classes ask instead of picking", () => {
+  assert.equal(matchMedicine("fever").ambiguous, true);
+  assert.equal(matchMedicine("insulin").ambiguous, true);
+  assert.equal(matchMedicine("insulin glargine pen").ambiguous, false);
+});

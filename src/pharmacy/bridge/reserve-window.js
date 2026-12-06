@@ -32,7 +32,7 @@ export class ReserveWindow {
         required: ["product", "quantity"],
         properties: {
           product: {type: "string", enum: productCodes(), description: "The product code from check_stock."},
-          quantity: {type: "integer", minimum: 1, maximum: 2, description: "Packs to hold, 1 or 2."},
+          quantity: {type: "integer", minimum: 1, maximum: 2, description: "Packs to hold, 1 or 2 (1 when few are left)."},
         },
       },
       execute: ReserveWindow.start,
@@ -172,13 +172,14 @@ export class ReserveWindow {
       ReserveWindow.el("p", `This window closes now. The chat on ${state.caller} shows the code too.`),
     );
     main.replaceChildren(done);
+    // pickup_code and held_until first: the calling page reads them from the runtime's trace.
     state.resolve({
       ok: true,
-      pharmacy: PROFILE.name,
       pickup_code: result.pickup_code,
+      held_until: result.held_until,
+      pharmacy: PROFILE.name,
       product: result.product_name,
       quantity: result.quantity,
-      held_until: result.held_until,
       prescription_needed: !!result.prescription_needed,
       note: "Held. The visitor typed their name in the pharmacy's own window, which has now closed.",
     });

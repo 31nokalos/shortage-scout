@@ -14,9 +14,11 @@ export const LIMITS = {
   messages: 80,
   tools: 16,
   maxTokens: 900,
-  perIpPerMinute: 40,
-  perIpPerDay: 150,
-  globalPerDay: 340,
+  // Calls per minute per visitor, and a daily budget in units of about 1,000 input
+  // tokens (request bytes / 3,500), so one large request costs more than a small one.
+  perIpPerMinute: 30,
+  perIpPerDay: 250,
+  globalPerDay: 850,
 };
 
 const EXHAUSTED = "Today's free AI allowance on this demo is used up. To keep going, add your own key in ⚙ AI model settings (it stays in your browser).";
@@ -31,9 +33,10 @@ const UNAVAILABLE = "The demo's AI model is not answering right now. Try again i
  * :param visitor: A hash of the visitor's IP address.
  * :param limits: {perIpPerMinute, perIpPerDay, globalPerDay}.
  * :param nowMs: The time in milliseconds.
+ * :param cost: Units this call costs against the daily budgets (the minute limit counts calls).
  * :return: {ok: true, used_today} or {ok: false, reason: "minute" | "ip-day" | "day"}.
  */
-export async function takeFromBudget(storage, visitor, limits, nowMs = Date.now()) {
+export async function takeFromBudget(storage, visitor, limits, nowMs = Date.now(), cost = 1) {
   const day = new Date(nowMs).toISOString().slice(0, 10);
   const minute = Math.floor(nowMs / 60_000);
   if ((await storage.get("day")) !== day) {
@@ -45,17 +48,17 @@ export async function takeFromBudget(storage, visitor, limits, nowMs = Date.now(
   const global = counts.get(keys.global) || 0;
   const ipDay = counts.get(keys.ipDay) || 0;
   const ipMinute = counts.get(keys.ipMinute) || 0;
-  if (global >= limits.globalPerDay) {
+  if (global + cost > limits.globalPerDay) {
     return {ok: false, reason: "day"};
   }
-  if (ipDay >= limits.perIpPerDay) {
+  if (ipDay + cost > limits.perIpPerDay) {
     return {ok: false, reason: "ip-day"};
   }
   if (ipMinute >= limits.perIpPerMinute) {
     return {ok: false, reason: "minute"};
   }
-  await storage.put({[keys.global]: global + 1, [keys.ipDay]: ipDay + 1, [keys.ipMinute]: ipMinute + 1});
-  return {ok: true, used_today: global + 1};
+  await storage.put({[keys.global]: global + cost, [keys.ipDay]: ipDay + cost, [keys.ipMinute]: ipMinute + 1});
+  return {ok: true, used_today: global + cost};
 }
 
 /**
@@ -111,6 +114,24 @@ function routerHeaders(origin, extra = {}) {
  */
 function refuse(text, status, origin) {
   return new Response(text, {status, headers: routerHeaders(origin, {"Content-Type": "text/plain; charset=utf-8"})});
+}
+
+/**
+ * The part of an address that identifies a visitor: the whole IPv4 address, or the /64
+ * network of an IPv6 address (one home or phone gets a whole /64).
+ *
+ * :param ip: The address.
+ * :return: The key.
+ */
+export function visitorKey(ip) {
+  if (!ip.includes(":")) {
+    return ip;
+  }
+  const [head, tail] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail !== undefined && tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
 /**
@@ -226,14 +247,15 @@ export async function handleRouter(request, env, ai) {
     return refuse("Too many tools for the demo's model.", 400, origin);
   }
 
-  const visitor = await visitorHash(request.headers.get("CF-Connecting-IP") || "unknown", env.IP_SALT || "shortage-scout");
+  const visitor = await visitorHash(visitorKey(request.headers.get("CF-Connecting-IP") || "unknown"), env.IP_SALT || "shortage-scout");
   const stub = env.BUDGET.get(env.BUDGET.idFromName("global"));
   const limits = {
     perIpPerMinute: Number(env.PER_IP_PER_MINUTE || LIMITS.perIpPerMinute),
     perIpPerDay: Number(env.PER_IP_PER_DAY || LIMITS.perIpPerDay),
     globalPerDay: Number(env.GLOBAL_PER_DAY || LIMITS.globalPerDay),
   };
-  const taken = await stub.take(visitor, limits);
+  const cost = Math.max(1, Math.ceil(raw.length / 3500));
+  const taken = await stub.take(visitor, limits, cost);
   if (!taken.ok) {
     return refuse(taken.reason === "minute" ? TOO_FAST : EXHAUSTED, 429, origin);
   }

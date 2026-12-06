@@ -80,8 +80,7 @@
     "agentTools": [
       "find_medicine",
       "list_pharmacies",
-      "update_stock_board",
-      "record_reservation"
+      "suggest_pharmacy"
     ]
   }
 }

@@ -148,7 +148,7 @@ export async function startSite(site, options = {}) {
   } else {
     const config = JSON.parse(await readFile(path.join(site.dir, "wrangler.jsonc"), "utf8"));
     const storage = memoryStorage();
-    env = {...config.vars, BUDGET: {idFromName: () => "global", get: () => ({take: (v, l) => takeFromBudget(storage, v, l)})}, ...(options.envOverrides || {})};
+    env = {...config.vars, BUDGET: {idFromName: () => "global", get: () => ({take: (v, l, c) => takeFromBudget(storage, v, l, Date.now(), c)})}, ...(options.envOverrides || {})};
   }
   const server = http.createServer(async (req, res) => {
     try {

@@ -3,11 +3,8 @@
 // "actions.agentTools" become model tools, called website_<name>.
 import { App } from "./js/app.js";
 import { DIRECTORY } from "./js/directory.js";
-import { GROUPS } from "./js/formulary.js";
 
 const PHARMACIES = DIRECTORY.map((p) => p.network);
-const GROUP_CODES = GROUPS.map((g) => g.code);
-const PRODUCT_CODES = GROUPS.flatMap((g) => [g.code, ...g.packs.map((p) => p.id)]);
 
 /**
  * Shortage Scout's actions. Each wraps a method of the page object.
@@ -21,8 +18,7 @@ class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.findMedicineAction());
     actions.register(SiteActions.listPharmaciesAction());
-    actions.register(SiteActions.updateBoardAction());
-    actions.register(SiteActions.recordReservationAction());
+    actions.register(SiteActions.suggestAction());
   }
 
   /**
@@ -63,66 +59,26 @@ class SiteActions {
   }
 
   /**
-   * Put the pharmacies' answers on the page's stock board.
+   * Mark the pharmacy the agent suggests on the stock board. The board's rows come from
+   * the pharmacies' own stock checks; this only adds the suggestion.
    *
    * :return: The action definition.
    */
-  static updateBoardAction() {
+  static suggestAction() {
     return {
-      name: "update_stock_board",
-      description: "Call it once after the pharmacies answered a stock check, with one entry per pharmacy you asked, copied from its STOCK line. Shows the answers on the stock board of this page (the visitor can clear it). Use no_answer when a pharmacy did not answer or the visitor declined. Returns the board.",
+      name: "suggest_pharmacy",
+      description: "Call it once after the pharmacies answered, only if one has the product on its shelf: marks that pharmacy as suggested on this page's stock board, with a short reason (open now, nearest). The board itself is filled in by the pharmacies' own stock checks. Returns the board, or ok false when that pharmacy did not report it on its shelf.",
       effect: "write",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["product_code", "answers"],
+        required: ["pharmacy", "reason"],
         properties: {
-          product_code: {type: "string", enum: GROUP_CODES, description: "The product group code that was checked."},
-          answers: {
-            type: "array",
-            minItems: 1,
-            maxItems: 4,
-            description: "One entry per pharmacy asked.",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["pharmacy", "status"],
-              properties: {
-                pharmacy: {type: "string", enum: PHARMACIES, description: "The partner tool name of the pharmacy."},
-                status: {type: "string", enum: ["in_stock", "few_left", "out_of_stock", "not_stocked", "no_answer"], description: "From its STOCK line: in stock = in_stock, few left = few_left, out of stock = out_of_stock, not stocked = not_stocked; no_answer if it did not answer."},
-                opening: {type: "string", maxLength: 80, description: "Its opening text, such as Open now until 23:00."},
-                restock: {type: "string", maxLength: 40, description: "Its restock date, or -."},
-              },
-            },
-          },
+          pharmacy: {type: "string", enum: PHARMACIES, description: "The partner tool name of the pharmacy to suggest."},
+          reason: {type: "string", maxLength: 120, description: "Why, in a few words, such as: in stock and open until 23:00."},
         },
       },
-      execute: (args) => App.page.updateBoard(args),
-    };
-  }
-
-  /**
-   * Show a pickup code a pharmacy gave after the visitor confirmed in its own window.
-   *
-   * :return: The action definition.
-   */
-  static recordReservationAction() {
-    return {
-      name: "record_reservation",
-      description: "Call it after a pharmacy confirmed a hold and gave a pickup code. Shows the code on the stock board of this page. Never call it without a code from the pharmacy's answer.",
-      effect: "write",
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["pharmacy", "product_code", "pickup_code"],
-        properties: {
-          pharmacy: {type: "string", enum: PHARMACIES, description: "The partner tool name of the pharmacy that holds it."},
-          product_code: {type: "string", enum: PRODUCT_CODES, description: "The product group code or pack code that is held."},
-          pickup_code: {type: "string", minLength: 7, maxLength: 7, description: "The pickup code from the pharmacy's answer, such as NO-7KQ2."},
-          held_until: {type: "string", maxLength: 80, description: "Until when it is held, from the pharmacy's answer."},
-        },
-      },
-      execute: (args) => App.page.recordReservation(args),
+      execute: (args) => App.page.suggestPharmacy(args),
     };
   }
 }
