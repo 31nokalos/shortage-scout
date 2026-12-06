@@ -210,10 +210,14 @@ class ScoutPage {
       badge.className = `pill ${row ? s.cls : "idle"}`;
       badge.textContent = row ? s.text : "—";
       status.append(badge);
+      if (row?.restock && row.restock !== "-" && row.status !== "in_stock") {
+        const restock = document.createElement("div");
+        restock.className = "muted small";
+        restock.textContent = `Restock ${ScoutPage.shortDate(row.restock)}`;
+        status.append(restock);
+      }
       const opening = document.createElement("td");
       opening.textContent = row?.opening || "";
-      const restock = document.createElement("td");
-      restock.textContent = row?.restock && row.restock !== "-" ? row.restock : "";
       const hold = document.createElement("td");
       if (row?.reservation) {
         const code = document.createElement("strong");
@@ -221,9 +225,24 @@ class ScoutPage {
         hold.append(code, document.createTextNode(` ${row.reservation.held_until}`));
         tr.className = "reserved";
       }
-      tr.append(name, status, opening, restock, hold);
+      tr.append(name, status, opening, hold);
       return tr;
     }));
+  }
+
+  /**
+   * A restock date as the pharmacy gave it, shortened: "2026-12-09 (Wed)" -> "Wed, Dec 9".
+   *
+   * :param text: The pharmacy's text.
+   * :return: The short text, or the text unchanged.
+   */
+  static shortDate(text) {
+    const m = String(text).match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) {
+      return text;
+    }
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
   }
 
   /**

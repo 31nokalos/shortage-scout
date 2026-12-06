@@ -14,6 +14,7 @@
 export const GROUPS = [
   {
     code: "IBU-SUSP-100",
+    audience: "child",
     name: "Ibuprofen 100 mg/5 ml oral suspension",
     ingredient: "ibuprofen",
     strength: "100 mg/5 ml",
@@ -28,6 +29,7 @@ export const GROUPS = [
   },
   {
     code: "IBU-SUSP-200",
+    audience: "older",
     name: "Ibuprofen 200 mg/5 ml oral suspension",
     ingredient: "ibuprofen",
     strength: "200 mg/5 ml",
@@ -41,6 +43,7 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUSP-120",
+    audience: "child",
     name: "Paracetamol 120 mg/5 ml oral suspension",
     ingredient: "paracetamol (acetaminophen)",
     strength: "120 mg/5 ml",
@@ -54,6 +57,7 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUSP-250",
+    audience: "older",
     name: "Paracetamol 250 mg/5 ml oral suspension",
     ingredient: "paracetamol (acetaminophen)",
     strength: "250 mg/5 ml",
@@ -67,6 +71,7 @@ export const GROUPS = [
   },
   {
     code: "PCM-SUPP-125",
+    audience: "child",
     name: "Paracetamol 125 mg suppositories",
     ingredient: "paracetamol (acetaminophen)",
     strength: "125 mg",
@@ -226,7 +231,7 @@ function scoreGroup(group, queryWords, queryNumbers) {
     const hits = aliasWords.filter((w) => queryWords.includes(w)).length;
     best = Math.max(best, hits / aliasWords.length + hits * 0.25);
   }
-  const ownHits = queryWords.filter((w) => own.has(w)).length;
+  const ownHits = queryWords.filter((w) => own.has(w) && !/^\d+$/.test(w)).length;
   let score = best + ownHits * 0.5;
   if (score === 0) {
     return 0;
@@ -240,8 +245,13 @@ function scoreGroup(group, queryWords, queryNumbers) {
       score -= 1.5;
     }
   }
-  // "children", "kids", "infant" or "baby" point to the lower strength of a syrup.
-  if (queryWords.some((w) => ["children", "child", "kid", "infant", "baby", "toddler"].includes(w)) && group.aliases.some((a) => /children|kids|infant|baby/.test(a))) {
+  // "children", "kids", "infant" or "baby" point to the children's strength of a syrup,
+  // and "older", "teen" or "6+" to the higher one.
+  const older = queryWords.some((w) => ["older", "teen", "teenager", "6+", "twelve", "adult"].includes(w));
+  const young = queryWords.some((w) => ["children", "child", "kid", "infant", "baby", "toddler"].includes(w));
+  if (group.audience === "older" && older) {
+    score += 1;
+  } else if (group.audience === "child" && young && !older) {
     score += 1;
   }
   return Math.max(score, 0);
@@ -278,6 +288,12 @@ export function describeGroup(group) {
  *   must say which strength or form they need.
  */
 export function matchMedicine(query) {
+  // An exact product code decides on its own.
+  const code = (String(query || "").toUpperCase().match(/\b[A-Z]{2,5}-[A-Z]{3,6}-\d{2,3}\b/) || [])[0];
+  const exact = code && (groupByCode(code) || groupOfPack(code));
+  if (exact) {
+    return {query: String(query || ""), matches: [describeGroup(exact)], best: exact.code, ambiguous: false, advice: `Exact code: ${exact.code}. Only packs listed as interchangeable may be swapped.`};
+  }
   const queryWords = words(query);
   const queryNumbers = numbersIn(query);
   const scored = GROUPS
@@ -294,7 +310,9 @@ export function matchMedicine(query) {
     };
   }
   const top = scored[0];
-  const tied = scored.filter((s) => s.score === top.score && s.group.ingredient === top.group.ingredient);
+  // Ambiguous when another group scores about as well: a strength, form or ingredient the
+  // visitor did not name decides, so they must say which one is on their pack.
+  const tied = scored.filter((s) => top.score - s.score < 0.5);
   const ambiguous = tied.length > 1;
   return {
     query: String(query || ""),
@@ -302,7 +320,7 @@ export function matchMedicine(query) {
     best: top.group.code,
     ambiguous,
     advice: ambiguous
-      ? `More than one strength or form of ${top.group.ingredient} fits. Ask the visitor which one is on their pack or prescription.`
+      ? `More than one product fits (${tied.map((t) => t.group.code).join(", ")}). Ask the visitor which one is on their pack or prescription.`
       : `Best match: ${top.group.code}. Only packs listed as interchangeable may be swapped.`,
   };
 }

@@ -95,9 +95,9 @@ export function mockModel(model, input) {
       return completion(model, r.ok ? "I filled in the pickup form. Type your name and press Reserve." : `I could not fill the form: ${r.reason}`);
     }
     if (!r.ok) {
-      return completion(model, `STOCK ${code} | unknown | - | restock -\n${r.reason}`);
+      return completion(model, `STOCK ${code}: unknown · - · restock -\n${r.reason}`);
     }
-    return completion(model, `STOCK ${r.code} | ${r.status} | ${r.opening} | restock ${r.restock_expected || "-"}\n${r.prescription}.`);
+    return completion(model, `STOCK ${r.code}: ${r.status.replace(/_/g, " ")} · ${r.opening} · restock ${r.restock_expected || "-"}\n${r.prescription}.`);
   }
 
   // The scout.
@@ -140,8 +140,9 @@ export function mockModel(model, input) {
   const code = (messages.slice(lastUserIndex + 1).map(text).join("\n").match(CODE) || ["IBU-SUSP-100"])[0];
   const answers = partnerTools.filter((n) => calledNames.includes(n)).map((name) => {
     const t = text(byName(name)[0]);
-    const line = (t.match(/STOCK [^|]+\|\s*([a-z_]+)\s*\|\s*([^|]*)\|\s*restock ([^"\\]*)/) || []);
-    return {pharmacy: name, status: line[1] && line[1] !== "unknown" ? line[1] : "no_answer", opening: (line[2] || "").trim().slice(0, 80), restock: (line[3] || "-").trim().slice(0, 40)};
+    const line = (t.match(/STOCK [A-Z0-9-]+: ([a-z ]+) · ([^·]*)· restock ([^"\\]*)/) || []);
+    const status = (line[1] || "").trim().replace(/ /g, "_");
+    return {pharmacy: name, status: status && status !== "unknown" ? status : "no_answer", opening: (line[2] || "").trim().slice(0, 80), restock: (line[3] || "-").trim().slice(0, 40)};
   });
   return completion(model, "", [call("website_update_stock_board", {product_code: code, answers})]);
 }

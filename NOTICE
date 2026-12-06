@@ -1,0 +1,7 @@
+Shortage Scout
+Copyright 2026 Julian Boeer
+
+This product includes the agentify-website skill and browser runtime from
+https://github.com/cognizant-ai-labs/agentic-web (Apache License 2.0), itself based on
+nsdeploy by Cognizant AI Lab, in vendor/agentify-website/ and copied unchanged into each
+site's runtime/ folder. See vendor/agentify-website/UPSTREAM_COMMIT for the exact commit.

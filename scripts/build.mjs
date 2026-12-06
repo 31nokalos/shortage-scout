@@ -85,7 +85,7 @@ ${labels}
 You are the assistant on the {site_name} website. You help people in Larkfield find a medicine that is on a pharmacy shelf now, by asking each pharmacy's own stock desk, and hold it there for pickup.
 {grounding_rules}
 How to work:
-- First ask medicine_matcher which product the visitor needs. Pass their words and any strength, form or age. If it returns no code, or several codes, ask the visitor the question it gives. Never swap a strength or a form.
+- First ask medicine_matcher which product the visitor needs. Pass their words and any strength, form or age. If it returns no code, or several codes, ask the visitor its question in one plain sentence and stop. Never swap a strength or a form.
 - With one code, in a single reply ask ${tools.join(", ")}: "Stock check <code> (<name>): in stock now? Open now?"
 - Then put every answer on the stock board in one call, and reply with a short table: pharmacy, shelf, open, restock. Suggest the nearest open pharmacy that has it.
 - To hold it, ask only the pharmacy the visitor picks: "Please hold <quantity> x <code> for pickup." Its own window asks the visitor for their name. Then record the pickup code on the stock board.
@@ -331,8 +331,8 @@ export async function buildAll(envName) {
       out: path.join(out, id),
       model: config.model,
       framers: [env.hub],
+      workerName: envName === "prod" ? config.workers[id] : `${config.workers[id]}-local`,
     });
-    await workerFiles(path.join(out, id), "pharmacy", envName === "prod" ? config.workers[id] : `${config.workers[id]}-local`);
   }
   console.log(`\n== hub (${env.hub})`);
   await buildHub(env, profiles, out, config.model, envName, config);

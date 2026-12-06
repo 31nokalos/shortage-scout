@@ -19,10 +19,10 @@
 /runtime/sandbox-worker.js
   Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
 /
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://openrouter.ai https://otari.ai
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: https://shortage-scout-agentic.zuhause-server.workers.dev; frame-src 'self' https://shortage-scout-agentic.zuhause-server.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://openrouter.ai https://otari.ai
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
 /index.html
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://openrouter.ai https://otari.ai
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: https://shortage-scout-agentic.zuhause-server.workers.dev; frame-src 'self' https://shortage-scout-agentic.zuhause-server.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://openrouter.ai https://otari.ai
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff

@@ -16,7 +16,7 @@ export const LIMITS = {
   maxTokens: 900,
   perIpPerMinute: 40,
   perIpPerDay: 150,
-  globalPerDay: 450,
+  globalPerDay: 380,
 };
 
 const EXHAUSTED = "Today's free AI allowance on this demo is used up. To keep going, add your own key in ⚙ AI model settings (it stays in your browser).";
@@ -239,6 +239,11 @@ export async function handleRouter(request, env, ai) {
   }
 
   const input = {messages: cleanMessages(body.messages), max_tokens: LIMITS.maxTokens, temperature: 0.2};
+  // Reasoning models would spend the token budget on hidden thinking; agents here need
+  // short, tool-calling replies.
+  if (/gemma-4|glm-4|qwen3/.test(body.model)) {
+    input.chat_template_kwargs = {enable_thinking: false};
+  }
   if (Array.isArray(body.tools) && body.tools.length) {
     input.tools = body.tools.map((t) => ({type: "function", function: {name: t.function?.name, description: t.function?.description, parameters: t.function?.parameters}}));
     input.tool_choice = "auto";

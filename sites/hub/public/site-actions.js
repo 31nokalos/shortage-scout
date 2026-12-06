@@ -89,7 +89,7 @@ class SiteActions {
               required: ["pharmacy", "status"],
               properties: {
                 pharmacy: {type: "string", enum: PHARMACIES, description: "The partner tool name of the pharmacy."},
-                status: {type: "string", enum: ["in_stock", "few_left", "out_of_stock", "not_stocked", "no_answer"], description: "The status from its STOCK line."},
+                status: {type: "string", enum: ["in_stock", "few_left", "out_of_stock", "not_stocked", "no_answer"], description: "From its STOCK line: in stock = in_stock, few left = few_left, out of stock = out_of_stock, not stocked = not_stocked; no_answer if it did not answer."},
                 opening: {type: "string", maxLength: 80, description: "Its opening text, such as Open now until 23:00."},
                 restock: {type: "string", maxLength: 40, description: "Its restock date, or -."},
               },

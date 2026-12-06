@@ -144,7 +144,7 @@ async function idle(page) {
 async function board(page) {
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#board-rows tr")].map((tr) => {
     const td = tr.querySelectorAll("td");
-    return [td[0].querySelector("a").textContent, {shelf: td[1].innerText.trim(), open: td[2].innerText.trim(), restock: td[3].innerText.trim(), held: td[4].innerText.trim()}];
+    return [td[0].querySelector("a").textContent, {shelf: td[1].querySelector(".pill").innerText.trim(), restock: (td[1].querySelector("div")?.innerText || "").trim(), open: td[2].innerText.trim(), held: td[3].innerText.trim()}];
   })));
 }
 
@@ -219,7 +219,7 @@ try {
     }
     await popup.fill("#reserve-window-name", "Alex Example");
     await popup.click("button[type=submit]");
-    await hub.waitForFunction(() => [...document.querySelectorAll("#board-rows tr td:nth-child(5)")].some((td) => /[A-Z]{2}-[A-Z0-9]{4}/.test(td.textContent)), null, {timeout: TURN_MS});
+    await hub.waitForFunction(() => [...document.querySelectorAll("#board-rows tr td:nth-child(4)")].some((td) => /[A-Z]{2}-[A-Z0-9]{4}/.test(td.textContent)), null, {timeout: TURN_MS});
     const rows = await board(hub);
     pickup = (rows["Night Owl Pharmacy"].held.match(/NO-[A-Z0-9]{4}/) || [])[0];
     assert.ok(pickup, `No Night Owl pickup code on the board: ${JSON.stringify(rows)}`);
