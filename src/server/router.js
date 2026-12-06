@@ -16,7 +16,7 @@ export const LIMITS = {
   maxTokens: 900,
   perIpPerMinute: 40,
   perIpPerDay: 150,
-  globalPerDay: 380,
+  globalPerDay: 340,
 };
 
 const EXHAUSTED = "Today's free AI allowance on this demo is used up. To keep going, add your own key in ⚙ AI model settings (it stays in your browser).";
