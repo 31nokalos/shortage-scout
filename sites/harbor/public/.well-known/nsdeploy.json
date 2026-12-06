@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "harbor_street_pharmacy",
+      "front_man": "harbor_street_pharmacy_desk",
+      "aliases": [
+        "harbor_street_pharmacy",
+        "harbor_street_pharmacy_desk"
+      ],
+      "url": "harbor_street_pharmacy"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

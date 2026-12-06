@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "harbor_street_pharmacy"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

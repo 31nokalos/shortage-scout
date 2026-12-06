@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shortage Scout: find the medicine that is actually on a shelf</title>
+  <meta name="description" content="Ask once. Every pharmacy's own agent checks its own shelf. An open agentic website: no platform in the middle, your model, your consent.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="agent-manifest" href="agent-manifest.json">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="./"><img src="favicon.svg" alt="" width="30" height="30"> Shortage Scout</a>
+    <span class="town">Larkfield · demo town</span>
+    <nav><a href="#how">How it works</a><a href="#pharmacies">Pharmacies</a><a href="#kit">Add your pharmacy</a></nav>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>Out of fever syrup again?<br><span>Ask once. Every pharmacy's own agent checks its own shelf.</span></h1>
+      <p class="lead">Shortage Scout asks each Larkfield pharmacy's own stock desk whether your medicine is on the shelf right now, and holds it for you in that pharmacy's own window. No platform in the middle: each pharmacy publishes its own agent and decides what it shares. You approve every pharmacy that is contacted.</p>
+      <div class="quick">
+        <span class="muted">Try:</span>
+        <button type="button" class="chip" data-ask="My 4-year-old has a fever. I need children's ibuprofen syrup tonight.">Children's ibuprofen syrup tonight</button>
+        <button type="button" class="chip" data-ask="Who has amoxicillin 250 mg/5 ml suspension? I have a prescription.">Amoxicillin suspension (prescription)</button>
+        <button type="button" class="chip" data-ask="I need a blue reliever inhaler, salbutamol.">Salbutamol inhaler</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap scout-grid">
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Shortage Scout</h2>
+      <p class="assistant-note">Your messages go to the AI model shown in the settings below: by default a small model this demo pays for, or your own key. Pharmacies only ever get a short stock question, after you allow it on a card. Nothing is held until you confirm in the pharmacy's own window.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still call the pharmacies listed below.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <aside class="board-col" aria-labelledby="board-heading">
+      <section class="card board">
+        <div class="board-head">
+          <h2 id="board-heading">Stock board</h2>
+          <button type="button" id="board-clear" class="link-button">Clear</button>
+        </div>
+        <p id="board-product" class="board-product">No search yet</p>
+        <p id="board-time" class="muted small">Ask the assistant. Each pharmacy's agent fills in its own row.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Pharmacy</th><th scope="col">Shelf</th><th scope="col">Open</th><th scope="col">Restock</th><th scope="col">Held for you</th></tr></thead>
+            <tbody id="board-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted small">Pharmacies answer with a band (in stock, few left, out), never a count. Synthetic demo stock.</p>
+      </section>
+      <section class="card privacy">
+        <h2>Who sees what</h2>
+        <ul>
+          <li><strong>Pharmacies</strong> see one short question, such as "Stock check IBU-SUSP-100", after you allow it. Not your chat, not your key.</li>
+          <li><strong>Your name</strong> is typed only in the pharmacy's own window. The chat gets a pickup code.</li>
+          <li><strong>The AI model</strong> you pick sees the chat. Shortage Scout pays for a small one, or bring your own key.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <section id="how" class="band">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>You ask in your own words.</strong> "Kids' fever syrup, she's 4."</li>
+        <li><strong>The matcher agent pins the exact product</strong> from the formulary: same ingredient, strength and form. It never swaps 100 mg/5 ml for 200 mg/5 ml.</li>
+        <li><strong>Each pharmacy's own agent answers from its own shelf.</strong> Its network runs in your browser after you allow it on a consent card; its stock check runs the pharmacy's code on the pharmacy's site.</li>
+        <li><strong>Hold it where it is.</strong> The pharmacy's own window opens, you type your name there, and you get a pickup code.</li>
+      </ol>
+      <div class="compare">
+        <div><h3>Without agents</h3><p>Phone or drive from pharmacy to pharmacy. Each website only knows itself, and you need to know product codes and which strengths are interchangeable.</p></div>
+        <div><h3>With a platform</h3><p>Pharmacies hand over their whole inventory and pay a commission; the platform decides the ranking. Small independents are left out.</p></div>
+        <div><h3>With Shortage Scout</h3><p>Each pharmacy keeps its data and publishes a small agent with one shared question. Any agentic site can ask it. You stay in control of the model, the contacts and your name.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pharmacies" class="wrap">
+    <h2>Participating pharmacies</h2>
+    <p class="muted">Each is its own website on its own origin, with its own agent network. Visit one to use its stock desk directly.</p>
+    <ul id="directory" class="directory"></ul>
+  </section>
+
+  <section id="kit" class="band">
+    <div class="wrap">
+      <h2>Add your pharmacy (or any shop) in one command</h2>
+      <p>The <strong>Stock Desk kit</strong> turns a profile and an inventory file into a complete open agentic website: agent manifest, network, a shared stock check that answers with a band, a reservation in the shop's own window, the browser runtime and a Worker that keeps exact counts on the server. The three pharmacies above are made with it.</p>
+      <pre><code>node kit/make-stock-desk.mjs my-pharmacy.json \
+  --origin https://my-pharmacy.example \
+  --router https://my-llm-proxy.example/v1 \
+  --reserve-callers https://shortage-scout.example \
+  --out dist/my-pharmacy</code></pre>
+      <p class="small">This site's own agent files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="shortage_scout.network.json">shortage_scout.network.json</a> · <a href="links.json">links.json</a>. Network URL for other agent sites: <code id="hub-network-url">shortage_scout</code></p>
+    </div>
+  </section>
+
+  <footer>
+    Shortage Scout is a demo for the Open Agentic Web Challenge. Larkfield and its pharmacies are fictional and the stock is synthetic. Nothing here is medical advice: ask a pharmacist or doctor about doses and substitutes. In an emergency, call your local emergency number.
+  </footer>
+</body>
+</html>

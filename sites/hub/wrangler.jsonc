@@ -1,0 +1,40 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "shortage-scout-agentic",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BUDGET",
+        "class_name": "Budget"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Budget"
+      ]
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://shortage-scout-agentic.zuhause-server.workers.dev,https://linden-pharmacy-agentic.zuhause-server.workers.dev,https://harbor-pharmacy-agentic.zuhause-server.workers.dev,https://nightowl-pharmacy-agentic.zuhause-server.workers.dev",
+    "MODELS": "@cf/google/gemma-4-26b-a4b-it"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "brand": "Harbor Street Pharmacy stock desk",
+  "networks": [
+    {
+      "name": "harbor_street_pharmacy",
+      "front_man": "harbor_street_pharmacy_desk",
+      "hocon": "./harbor_street_pharmacy.network.json",
+      "description": "Ask Harbor Street Pharmacy whether a medicine is on the shelf, when it opens, and hold a medicine for pickup.",
+      "tags": [
+        "agentified-website",
+        "pharmacy",
+        "medicine-stock",
+        "stock-desk-kit"
+      ],
+      "sample_queries": [
+        "Do you have children's ibuprofen syrup in stock right now?",
+        "Is IBU-SUSP-100 in stock, and are you open now?",
+        "Hold one bottle of the 100 mg/5 ml ibuprofen syrup for me.",
+        "When are you open on Sunday?",
+        "How much ibuprofen should I give my 4-year-old?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://shortage-scout-agentic.zuhause-server.workers.dev/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This pharmacy's network calls no other sites. Other agent sites may call it: they get the shared stock check and facts, and the sites listed in bridge/callers.js may also ask for a reservation, which opens this pharmacy's own window."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "harbor_street_pharmacy",
+    "front_man": "harbor_street_pharmacy_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4e89"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "harbor_street_pharmacy",
+        "front_man": "harbor_street_pharmacy_desk",
+        "aliases": [
+          "harbor_street_pharmacy",
+          "harbor_street_pharmacy_desk"
+        ],
+        "url": "harbor_street_pharmacy"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_stock",
+      "get_pharmacy_info",
+      "prefill_reservation",
+      "reserve_for_pickup"
+    ]
+  }
+}

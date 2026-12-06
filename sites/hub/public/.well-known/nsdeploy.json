@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "shortage_scout",
+      "front_man": "scout",
+      "aliases": [
+        "shortage_scout",
+        "scout"
+      ],
+      "url": "shortage_scout"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

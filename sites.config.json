@@ -1,0 +1,23 @@
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "envs": {
+    "prod": {
+      "hub": "https://shortage-scout-agentic.zuhause-server.workers.dev",
+      "linden": "https://linden-pharmacy-agentic.zuhause-server.workers.dev",
+      "harbor": "https://harbor-pharmacy-agentic.zuhause-server.workers.dev",
+      "nightowl": "https://nightowl-pharmacy-agentic.zuhause-server.workers.dev"
+    },
+    "local": {
+      "hub": "http://127.0.0.1:8810",
+      "linden": "http://localhost:8811",
+      "harbor": "http://127.0.0.1:8812",
+      "nightowl": "http://localhost:8813"
+    }
+  },
+  "workers": {
+    "hub": "shortage-scout-agentic",
+    "linden": "linden-pharmacy-agentic",
+    "harbor": "harbor-pharmacy-agentic",
+    "nightowl": "nightowl-pharmacy-agentic"
+  }
+}

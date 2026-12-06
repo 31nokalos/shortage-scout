@@ -1,0 +1,8 @@
+research/
+node_modules/
+.wrangler/
+*.log
+.DS_Store
+video/work/
+dist/
+.dev.vars

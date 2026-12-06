@@ -1,0 +1,40 @@
+{
+  "prefix": "LP",
+  "inventory": {
+    "IBU-SUSP-100-100": {
+      "qty": 0,
+      "restock_days": 3
+    },
+    "IBU-SUSP-100-150": {
+      "qty": 0
+    },
+    "IBU-SUSP-200-100": {
+      "qty": 6
+    },
+    "PCM-SUSP-120-100": {
+      "qty": 2
+    },
+    "PCM-SUSP-250-100": {
+      "qty": 5
+    },
+    "PCM-SUPP-125-10": {
+      "qty": 4
+    },
+    "AMOX-SUSP-250-100": {
+      "qty": 0,
+      "restock_days": 5
+    },
+    "SALB-INH-100-200": {
+      "qty": 7
+    },
+    "CET-TAB-10-30": {
+      "qty": 12
+    },
+    "ORS-SACHET-10": {
+      "qty": 8
+    },
+    "INS-GLAR-100-5": {
+      "qty": 2
+    }
+  }
+}

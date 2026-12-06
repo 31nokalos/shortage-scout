@@ -1,0 +1,31 @@
+{
+  "id": "linden",
+  "network": "linden_pharmacy",
+  "front_man": "linden_pharmacy_desk",
+  "name": "Linden Pharmacy",
+  "prefix": "LP",
+  "tagline": "Your family pharmacy on Linden Avenue since 1987.",
+  "address": "14 Linden Avenue, Larkfield",
+  "phone": "555-0117",
+  "area": "Old Town",
+  "distance_km": 0.8,
+  "hours": {
+    "mon": ["08:00", "18:30"], "tue": ["08:00", "18:30"], "wed": ["08:00", "18:30"],
+    "thu": ["08:00", "18:30"], "fri": ["08:00", "18:30"], "sat": ["09:00", "13:00"], "sun": null
+  },
+  "services": ["Prescriptions and repeat prescriptions", "Blood pressure checks", "Compression stockings fitted"],
+  "theme": {"primary": "#2f5d3a", "accent": "#e9f2ea", "icon": "🌿"},
+  "inventory": {
+    "IBU-SUSP-100-100": {"qty": 0, "restock_days": 3},
+    "IBU-SUSP-100-150": {"qty": 0},
+    "IBU-SUSP-200-100": {"qty": 6},
+    "PCM-SUSP-120-100": {"qty": 2},
+    "PCM-SUSP-250-100": {"qty": 5},
+    "PCM-SUPP-125-10": {"qty": 4},
+    "AMOX-SUSP-250-100": {"qty": 0, "restock_days": 5},
+    "SALB-INH-100-200": {"qty": 7},
+    "CET-TAB-10-30": {"qty": 12},
+    "ORS-SACHET-10": {"qty": 8},
+    "INS-GLAR-100-5": {"qty": 2}
+  }
+}

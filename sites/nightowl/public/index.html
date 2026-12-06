@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Owl Pharmacy, Larkfield</title>
+  <meta name="description" content="Night Owl Pharmacy: Open until 11 pm every day, by the station. Ask our stock desk whether a medicine is on the shelf.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="agent-manifest" href="agent-manifest.json">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">🦉 Night Owl Pharmacy</span>
+    <span class="where">2 Station Square, Larkfield · 555-0142</span>
+    <span id="open-badge" class="badge">Opening hours</span>
+  </header>
+  <section class="hero">
+    <div class="wrap">
+      <h1>Open until 11 pm every day, by the station.</h1>
+      <p>Check whether a medicine is on our shelf before you come, and we will hold it for you. Our stock desk answers people and other sites' agents. It says "in stock", "few left" or "out", never how many we have.</p>
+    </div>
+  </section>
+  <main class="wrap">
+    <div class="grid">
+      <section class="panel" aria-labelledby="stock-heading">
+        <h2 id="stock-heading">Check a medicine</h2>
+        <form id="stock-form" class="row">
+          <div>
+            <label for="stock-query">Medicine, strength and form, or product code</label>
+            <input id="stock-query" name="product" maxlength="120" placeholder="e.g. children's ibuprofen syrup" required>
+          </div>
+          <button type="submit">Check</button>
+        </form>
+        <div id="stock-result" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="reserve-heading">
+        <h2 id="reserve-heading">Hold for pickup</h2>
+        <form id="reserve-form" novalidate>
+          <label for="reserve-product">Medicine</label>
+          <select id="reserve-product" name="product"></select>
+          <div class="row">
+            <div>
+              <label for="reserve-quantity">Packs</label>
+              <select id="reserve-quantity" name="quantity"><option value="1">1</option><option value="2">2</option></select>
+            </div>
+            <div>
+              <label for="reserve-name">Name to hold it under</label>
+              <input id="reserve-name" name="name" maxlength="80" autocomplete="name">
+            </div>
+          </div>
+          <p id="reserve-error" class="field-error" role="alert" hidden></p>
+          <button type="submit">Reserve</button>
+          <p class="muted small">Held until closing today, or until 12:00 on the next opening day. Prescription medicines need the prescription at pickup. Your name stays in this browser in this demo.</p>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="mine-heading">
+        <h2 id="mine-heading">Your reservations</h2>
+        <p id="reservations-empty" class="muted">None in this browser yet.</p>
+        <ul id="reservations" class="plain"></ul>
+      </section>
+      <section class="panel" aria-labelledby="hours-heading">
+        <h2 id="hours-heading">Opening hours</h2>
+        <ul id="week-hours" class="plain"></ul>
+        <h2>Services</h2>
+        <ul class="plain"><li>Prescriptions until 11 pm</li><li>Emergency contraception</li><li>Late-night advice from a pharmacist</li></ul>
+      </section>
+    </div>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the Night Owl Pharmacy stock desk</h2>
+      <p>It checks our shelf, tells you when we are open, and fills in the pickup form for you.</p>
+      <p class="assistant-note">Your messages and the stock facts it reads go to the AI model in the settings below. By default this demo pays for a small model; you can add your own key. The stock desk never gives dosing advice.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <section class="panel agents-box" aria-labelledby="agents-heading">
+      <h2 id="agents-heading">For other sites' agents</h2>
+      <p>This pharmacy is an open agentic website. Any agent site can run our stock desk in its visitor's browser, after the visitor agrees on a consent card.</p>
+      <ul>
+        <li>Network URL: <code>https://nightowl-pharmacy-agentic.zuhause-server.workers.dev/night_owl_pharmacy</code></li>
+        <li>Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="night_owl_pharmacy.network.json">night_owl_pharmacy.network.json</a>, <a href="links.json">links.json</a></li>
+        <li>Shared with every site: <code>check_stock</code> (in stock / few left / out, never a count) and <code>get_pharmacy_info</code>.</li>
+        <li>Shared with <a href="https://shortage-scout-agentic.zuhause-server.workers.dev/">Shortage Scout</a> only: <code>reserve_for_pickup</code>, which opens this pharmacy's own window where you type your name.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    A demo pharmacy in the fictional town of Larkfield, part of <a href="https://shortage-scout-agentic.zuhause-server.workers.dev/">Shortage Scout</a>, built with the Stock Desk kit. Stock is synthetic. Nothing here is medical advice: ask a pharmacist or doctor. In an emergency, call your local emergency number.
+  </footer>
+</body>
+</html>

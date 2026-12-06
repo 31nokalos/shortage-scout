@@ -1,0 +1,16 @@
+{
+  "name": "shortage-scout",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node scripts/build.mjs --env prod && node scripts/build.mjs --env local",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "validate": "node scripts/validate.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "wrangler": "^4.171.0"
+  }
+}

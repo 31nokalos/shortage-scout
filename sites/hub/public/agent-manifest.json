@@ -1,0 +1,87 @@
+{
+  "brand": "Shortage Scout",
+  "networks": [
+    {
+      "name": "shortage_scout",
+      "front_man": "scout",
+      "hocon": "./shortage_scout.network.json",
+      "description": "Find a medicine that is on a Larkfield pharmacy's shelf now: each pharmacy's own stock desk answers, after you allow it, and you can hold it for pickup in that pharmacy's own window.",
+      "tags": [
+        "agentified-website",
+        "pharmacy",
+        "medicine-shortage",
+        "multi-site"
+      ],
+      "sample_queries": [
+        "My 4-year-old has a fever. I need children's ibuprofen syrup tonight.",
+        "Who has amoxicillin 250 mg/5 ml suspension in stock? I have a prescription.",
+        "Is there a salbutamol inhaler anywhere in Larkfield right now?",
+        "Hold one bottle of children's ibuprofen syrup for me at Night Owl Pharmacy.",
+        "Can I give my child the 200 mg/5 ml syrup instead of the 100 mg/5 ml one?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://shortage-scout-agentic.zuhause-server.workers.dev/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://linden-pharmacy-agentic.zuhause-server.workers.dev",
+    "https://harbor-pharmacy-agentic.zuhause-server.workers.dev",
+    "https://nightowl-pharmacy-agentic.zuhause-server.workers.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the pharmacy sites in allowed_peers, each after the visitor agrees on a consent card, plus this page's own actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "shortage_scout",
+    "front_man": "scout",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "shortage_scout",
+        "front_man": "scout",
+        "aliases": [
+          "shortage_scout",
+          "scout"
+        ],
+        "url": "shortage_scout"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "find_medicine",
+      "list_pharmacies",
+      "update_stock_board",
+      "record_reservation"
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+/* Pharmacy page. Colours come from theme.css (--brand, --brand-soft), written per pharmacy. */
+:root {
+  --ink: #1d2430;
+  --muted: #5b6472;
+  --line: #dfe3ea;
+  --paper: #ffffff;
+  --page: #f6f7f9;
+  --ok: #1f7a3d;
+  --warn: #9a5b00;
+  --bad: #b42318;
+  --radius: 14px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+body { margin: 0; }
+a { color: var(--brand); }
+h1, h2, h3 { line-height: 1.2; }
+.site-header { background: var(--brand); color: #fff; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.site-header .brand { font-weight: 800; font-size: 1.35rem; letter-spacing: .2px; }
+.site-header .where { opacity: .9; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; }
+.badge.open { background: #d9f7e3; color: #0f5129; }
+.badge.closed { background: #fde2e1; color: #8a1c13; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px; }
+.hero { background: var(--brand-soft); border-bottom: 1px solid var(--line); }
+.hero .wrap { padding-top: 28px; padding-bottom: 28px; }
+.hero h1 { margin: 0 0 6px; font-size: 1.9rem; }
+.hero p { margin: 0; color: var(--muted); max-width: 70ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.panel h2 { margin: 0 0 10px; font-size: 1.15rem; }
+label { display: block; font-weight: 600; margin: 10px 0 4px; }
+input, select { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid #c4cad4; border-radius: 10px; background: #fff; color: var(--ink); }
+button { font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; margin-top: 12px; }
+button.secondary { background: transparent; color: var(--brand); }
+button:disabled { opacity: .6; cursor: default; }
+.row { display: flex; gap: 10px; align-items: end; }
+.row > * { flex: 1; }
+.row > button { flex: 0 0 auto; }
+.stock-answer { margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+.stock-answer h3 { margin: 0 0 6px; font-size: 1rem; }
+.stock-answer ul { margin: 0 0 6px; padding-left: 18px; }
+.stock-answer p { margin: 0; color: var(--muted); }
+.stock-answer.in_stock { border-color: #9bd8ae; background: #f0fbf3; }
+.stock-answer.few_left { border-color: #f0c674; background: #fff8e8; }
+.stock-answer.out_of_stock, .stock-answer.not_stocked, .stock-answer.refused { border-color: #f1aaa4; background: #fff3f2; }
+#reserve-form.prefilled { outline: 3px solid var(--brand); outline-offset: 2px; }
+.field-error { color: var(--bad); margin: 6px 0 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: 3px 0; }
+#reservations li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.agents-box code { background: #eef1f5; padding: 1px 6px; border-radius: 6px; font-size: .88em; overflow-wrap: anywhere; }
+.agents-box li { margin: 6px 0; }
+footer { color: var(--muted); font-size: .9rem; padding: 24px; text-align: center; }
+.assistant { margin-top: 28px; }
+.assistant h2 { margin: 0 0 4px; }
+.assistant p { margin: 4px 0; }
+.assistant-note { color: var(--muted); font-size: .92rem; }
+/* The reservation window shares this stylesheet. */
+.window-main { max-width: 560px; margin: 24px auto; padding: 0 16px; display: grid; gap: 14px; }
+.window-main .intro h1 { margin: 0 0 6px; font-size: 1.5rem; }
+.window-main .big { font-size: 1.15rem; font-weight: 700; }
+.window-main .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.confirmation { background: #f0fbf3; border: 1px solid #9bd8ae; border-radius: var(--radius); padding: 18px 20px; }
+@media (max-width: 640px) {
+  .wrap { padding: 16px; }
+  .hero h1 { font-size: 1.5rem; }
+  .row { flex-direction: column; align-items: stretch; }
+}
